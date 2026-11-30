@@ -1456,8 +1456,11 @@ fn extract_archive(path: String) -> Result<String, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_updater::Builder::new().build())
+    let builder = tauri::Builder::default();
+    #[cfg(not(target_os = "android"))]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+
+    builder
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(
@@ -1466,6 +1469,7 @@ pub fn run() {
                         .build(),
                 )?;
             }
+            #[cfg(not(target_os = "android"))]
             start_watch_service();
             #[cfg(target_os = "windows")]
             {
