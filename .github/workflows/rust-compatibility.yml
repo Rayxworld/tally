@@ -2,9 +2,9 @@ name: Rust compatibility
 
 on:
   push:
-    branches: [master, "feat/android-mobile-foundation"]
+    branches: [main, "feat/android-mobile-foundation"]
   pull_request:
-    branches: [master]
+    branches: [main]
 
 permissions:
   contents: read
@@ -19,6 +19,28 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Test core and storage contract
         run: cargo test --no-default-features
+
+  android-compile:
+    name: Tauri Android Rust compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK and NDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
+      - uses: Swatinem/rust-cache@v2
+      - name: Check Tauri Android target
+        env:
+          ANDROID_HOME: ${{ runner.temp }}/android
+          NDK_HOME: ${{ runner.temp }}/android/ndk/29.0.14206865
+        run: cargo check --manifest-path desktop-ui/src-tauri/Cargo.toml --target aarch64-linux-android
 
   windows-regression:
     name: Windows desktop regression
