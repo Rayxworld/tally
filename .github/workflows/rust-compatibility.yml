@@ -37,10 +37,10 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
       - uses: Swatinem/rust-cache@v2
       - name: Check Tauri Android target
-        env:
-          ANDROID_HOME: ${{ runner.temp }}/android
-          NDK_HOME: ${{ runner.temp }}/android/ndk/29.0.14206865
-        run: cargo check --manifest-path desktop-ui/src-tauri/Cargo.toml --target aarch64-linux-android
+        run: |
+          export NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          export ANDROID_NDK_HOME="$NDK_HOME"
+          cargo check --manifest-path desktop-ui/src-tauri/Cargo.toml --target aarch64-linux-android
 
   windows-regression:
     name: Windows desktop regression
