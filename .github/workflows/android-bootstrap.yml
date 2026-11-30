@@ -1,0 +1,71 @@
+name: Bootstrap Android project
+
+on:
+  push:
+    branches:
+      - feat/android-mobile-foundation
+    paths:
+      - '.github/workflows/android-bootstrap.yml'
+      - 'desktop-ui/src-tauri/tauri.android.conf.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-bootstrap-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate Tauri Android Gradle project
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/android-mobile-foundation
+
+      - name: Install Rust and Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, armv7-linux-androideabi, i686-linux-android, x86_64-linux-android
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - name: Install Android SDK and NDK
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      - name: Install frontend dependencies
+        working-directory: desktop-ui
+        run: npm ci
+
+      - name: Generate Android project
+        working-directory: desktop-ui
+        run: npx tauri android init
+
+      - name: Commit generated Android project
+        shell: bash
+        run: |
+          if [[ -n "$(git status --porcelain desktop-ui/src-tauri/gen/android)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add desktop-ui/src-tauri/gen/android
+            git commit -m "build(android): generate Tauri Gradle project"
+            git push origin HEAD:feat/android-mobile-foundation
+          else
+            echo "Android project is already generated."
+          fi
