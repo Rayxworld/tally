@@ -25,4 +25,4 @@ tauri = { version = "2.12.5", features = ["tray-icon"] }
 tauri-plugin-log = "2"
 tauri-plugin-updater = "2"
 dirs = "5.0"
-tally = { path = "../.." }
+tally = { path = "../..", default-features = false }
