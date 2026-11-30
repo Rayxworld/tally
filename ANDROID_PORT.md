@@ -4,31 +4,33 @@
 
 Tally is completely free. There are no paid plans, subscriptions, premium feature gates, or monetized limits. Android and Windows users receive the complete supported feature set for their platform.
 
-## Current architecture findings
+## Repository architecture (verified)
 
-- The shared Rust engine is at the repository root in `src/`.
-- The engine uses `std::fs`, `std::path::PathBuf`, and native filesystem paths throughout planning, duplicate detection, moving, and undo.
-- The desktop interface lives in `desktop-ui/`.
-- The existing Android mobile CSS work is only a responsive-layout foundation. It is not an Android implementation.
+- The shared Rust organizer engine is the root crate in `src/`; it is not currently a Tauri crate.
+- The desktop application is a React/Vite frontend in `desktop-ui/` hosted by a Tauri v2 shell in `desktop-ui/src-tauri/`.
+- The Tauri shell currently assumes desktop filesystem paths in its commands. Examples include `list_directory`, `get_special_locations`, `get_file_preview`, `create_directory`, `rename_path`, `delete_path`, and the core sweep/undo commands.
+- The root Rust engine uses `std::fs`, `std::path::PathBuf`, and native filesystem paths throughout planning, hashing, moving, and undo.
+- The current Tauri bundle embeds `target/release/tally.exe` as a Windows resource, targets NSIS, and configures Windows updater behavior. These settings must become platform-conditional before Android packaging.
+- The Android CSS work is only a responsive-layout foundation. It is not an Android implementation.
 
 ## Android storage constraint
 
 Android's Storage Access Framework (SAF) grants access to user-selected document trees through content URIs and persisted URI permissions. A content URI is not a normal filesystem path. Treating it as a `PathBuf`, or relying on broad legacy storage permissions, would make core operations unreliable and could bypass the intended user-consent model.
 
-## Target architecture
+Tauri's standard filesystem plugin is restricted to application-specific directories on Android by default. The mobile integration should therefore use a dedicated native Kotlin bridge for SAF rather than assume `std::fs` can operate on arbitrary user-selected shared-storage documents.
 
-Introduce a storage boundary before connecting the current engine to Android:
+## Required architecture
 
-1. Define a storage interface around the operations the organizer actually needs: enumerate children, inspect metadata, read file bytes for hashing/preview, create directories, move/rename, delete, and test existence.
-2. Keep a native filesystem adapter for Windows. Preserve its current behavior and regression-test it before changing the execution path.
-3. Implement an Android adapter backed by SAF. The Android layer must request a folder from the user, persist the returned tree permission, enumerate document IDs, and perform operations through Android document APIs.
-4. Store Tally's configuration, transaction ledger, and app state in app-private storage. Store durable references to selected SAF trees separately from transient display labels.
-5. Make planning and execution consume storage operations rather than assuming every item has a native path. Use opaque, serializable storage references for Android items.
-6. Keep preview, explicit approval, collision-safe naming, duplicate hashing, and undo semantics consistent across adapters.
+Do not attempt a sweeping rewrite of the organizer before defining the boundary. Split the port into two independently testable layers:
+
+1. **Desktop command isolation.** Move Windows-only shell operations, drive enumeration, launch-folder handling, file-manager reveal, tray/watch behavior, updater setup, and the embedded `tally.exe` resource behind desktop target/configuration gates. Keep existing Windows behavior intact.
+2. **Storage contract.** Introduce opaque, serializable storage references and a storage interface for listing children, metadata, reading bytes for hashing/preview, creating folders, collision-safe move/rename, existence checks, and safe deletion. A native-path adapter must preserve Windows semantics.
+3. **SAF bridge.** Add a Tauri Android plugin in Kotlin that opens the system document-tree picker, persists read/write URI grants, enumerates document IDs, reads metadata and streams, creates folders, and attempts provider-supported move/rename operations. Never convert content URIs into fake filesystem paths.
+4. **Engine integration.** Migrate planning, duplicate detection, execution, and undo in small steps to the storage contract. The current `Config`, `KnownDirs`, `PlannedAction`, `ApprovedAction`, and ledger types are path-based; replace or version these representations carefully so old Windows configuration and history remain readable.
+5. **App-private state.** Store configuration, transaction history, and app state under Tally's private application data. Store persisted SAF tree grants and stable document references separately from user-facing labels.
+6. **Mobile command/UI surface.** Provide Android-specific commands for selected folders, SAF-backed browsing, preview, explicit approval, progress, and history. Do not expose Windows drive, tray, shell, or updater controls on Android.
 
 ## Android-first user experience
-
-The mobile workflow should be designed for touch rather than squeezed into the desktop layout:
 
 - Home: selected folders, recent activity, and a clear organize action.
 - Folder access: choose a folder through the Android system picker and show the granted folder.
@@ -42,24 +44,26 @@ The mobile workflow should be designed for touch rather than squeezed into the d
 
 - Never move, overwrite, or delete files during preview.
 - Never silently broaden access beyond folders explicitly selected by the user.
-- Never assume a provider supports every rename or move operation; handle unsupported operations and report them.
+- Never assume a document provider supports every rename or move operation; handle unsupported operations and report them.
 - Avoid destructive fallback behavior. If a move cannot be completed safely, leave the source intact and record the failure.
+- A cross-provider move must copy, verify the copied bytes, and only then remove the source. If verification or source deletion fails, preserve recoverable data and report the partial result.
 - Keep Windows behavior and release artifacts working throughout the Android port.
 - Do not claim undo is guaranteed when an external document provider has revoked access or no longer exposes the relevant document.
 
 ## Milestones and acceptance criteria
 
-### 1. Storage contract
-- Define storage references and the minimal storage interface.
-- Add tests for path/reference handling and error mapping.
-- Keep the existing Windows adapter behavior unchanged.
+### 1. Desktop isolation and storage contract
+- Add target-specific configuration for Windows-only bundle resources and plugins.
+- Define storage references, metadata, error mapping, and the minimal storage interface.
+- Add contract tests and preserve the current Windows adapter behavior.
 
 ### 2. Windows adapter migration
-- Route existing planning and execution through the adapter.
+- Route existing planning and execution through the adapter in small, reviewable changes.
 - Run the existing Rust test suite and add regression coverage for collisions, duplicates, protected paths, partial failures, and undo.
+- Verify existing config files and transaction ledgers remain compatible.
 
 ### 3. Android SAF bridge
-- Add the Android target and a native Kotlin bridge for folder selection, persisted permissions, listing, metadata, hashing reads, directory creation, move/rename, and deletion.
+- Generate the Tauri Android project and add a native Kotlin bridge for folder selection, persisted permissions, listing, metadata, hashing reads, directory creation, move/rename, and deletion.
 - Test permission persistence across app restarts and provider limitations.
 
 ### 4. Mobile interface
@@ -73,4 +77,4 @@ The mobile workflow should be designed for touch rather than squeezed into the d
 
 ## Current status
 
-The repository has a responsive CSS foundation on `feat/android-mobile-foundation`. The storage abstraction, SAF bridge, Android-specific UI, APK, and device validation are not yet implemented.
+The branch contains a responsive CSS foundation and this architecture plan. The storage contract, Windows adapter migration, SAF bridge, Android-specific UI, APK, and device validation are not yet implemented. The next code change should begin with desktop isolation and a small storage-contract slice; do not label the app Android-ready until device tests pass.
