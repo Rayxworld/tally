@@ -46,6 +46,10 @@ jobs:
         working-directory: desktop-ui
         run: npm ci
 
+      - name: Initialize Tauri Android project
+        working-directory: desktop-ui
+        run: npm run tauri android init -- --ci --skip-targets-install
+
       - name: Build debug APK
         working-directory: desktop-ui/src-tauri/gen/android
         run: ./gradlew --no-daemon :app:assembleDebug
