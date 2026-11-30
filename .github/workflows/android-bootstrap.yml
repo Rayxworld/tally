@@ -1,4 +1,5 @@
 name: Bootstrap Android project
+# Generates the checked-in Gradle scaffold so native SAF work can target the real app module.
 
 on:
   push:
