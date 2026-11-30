@@ -392,14 +392,14 @@ fn personal_scan_finds_nested_files_but_skips_projects_and_protected_folders() {
             && action.reason.contains("project")
     }));
     assert!(plan.actions.iter().any(|action| {
-        action.source == downloads.join("Windows")
+        same_path(&action.source, &downloads.join("Windows"))
             && action.kind == PlannedActionKind::Skip
             && action.reason.contains("protected")
     }));
     assert!(!plan
         .actions
         .iter()
-        .any(|action| action.source == downloads.join("sample-project/src/report.pdf")));
+        .any(|action| same_path(&action.source, &downloads.join("sample-project/src/report.pdf"))));
 }
 
 #[test]
@@ -434,7 +434,7 @@ fn personal_scan_preserves_destination_subfolders_and_never_reenters_duplicates(
     assert!(!plan
         .actions
         .iter()
-        .any(|action| action.source == documents.join("_Duplicates/copy.pdf")));
+        .any(|action| same_path(&action.source, &documents.join("_Duplicates/copy.pdf"))));
 }
 
 #[test]
