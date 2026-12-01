@@ -100,3 +100,5 @@ jobs:
           path: desktop-ui/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
+
+# Rebuild requested to validate the Android blank-launch fix.
