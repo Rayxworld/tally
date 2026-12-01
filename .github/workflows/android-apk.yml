@@ -47,6 +47,14 @@ jobs:
         working-directory: desktop-ui
         run: npm ci
 
+      - name: Audit frontend dependencies
+        working-directory: desktop-ui
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=commonjs -e "const a=require('./npm-audit.json'); console.log('AUDIT SUMMARY:', JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name,v] of Object.entries(a.vulnerabilities ?? {})) console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{name:x.name,title:x.title,url:x.url,range:x.range})}));"
+          npm audit fix --dry-run --json > npm-audit-fix-plan.json || true
+          node --input-type=commonjs -e "const a=require('./npm-audit-fix-plan.json'); console.log('SAFE FIX DRY RUN:', JSON.stringify({added:a.added,removed:a.removed,changed:a.changed,audit:a.audit?.metadata?.vulnerabilities,fixes:a.audit?.fixAvailable}));"
+
       - name: Initialize Android project
         working-directory: desktop-ui
         env:
@@ -63,6 +71,16 @@ jobs:
         run: |
           find desktop-ui/src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' -print
           test -n "$(find desktop-ui/src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' -print -quit)"
+
+      - name: Upload dependency audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tally-dependency-audit
+          path: |
+            desktop-ui/npm-audit.json
+            desktop-ui/npm-audit-fix-plan.json
+          if-no-files-found: error
+          retention-days: 14
 
       - uses: actions/upload-artifact@v4
         with:
