@@ -78,6 +78,7 @@ jobs:
         working-directory: desktop-ui
         env:
           CI: 'true'
+          VITE_TALLY_ANDROID: '1'
         run: npx tauri android build --debug --apk --target aarch64 --ci
 
       - name: Verify APK output
