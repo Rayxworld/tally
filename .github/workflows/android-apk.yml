@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/android-mobile-foundation
+      - fix/android-blank-launch
     paths:
       - 'desktop-ui/**'
       - 'src/**'
@@ -22,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feat/android-mobile-foundation
+          ref: ${{ github.ref }}
 
       - uses: dtolnay/rust-toolchain@stable
         with:
