@@ -26,7 +26,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android, armv7-linux-androideabi, i686-linux-android, x86_64-linux-android
+          targets: aarch64-linux-android
 
       - uses: actions/setup-java@v4
         with:
@@ -41,27 +41,32 @@ jobs:
         run: |
           sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
 
       - name: Install frontend dependencies
         working-directory: desktop-ui
         run: npm ci
 
-      - name: Initialize Tauri Android project
+      - name: Initialize Android project
         working-directory: desktop-ui
         env:
           CI: 'true'
-        run: |
-          npx tauri android init --ci --skip-targets-install
-          test -f src-tauri/gen/android/tauri.settings.gradle
-          test -f src-tauri/gen/android/gradlew
+        run: npx tauri android init --ci --skip-targets-install
 
-      - name: Build debug APK
-        working-directory: desktop-ui/src-tauri/gen/android
-        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Build debug APK with Tauri
+        working-directory: desktop-ui
+        env:
+          CI: 'true'
+        run: npx tauri android build --debug --apk --target aarch64 --ci
+
+      - name: Verify APK output
+        run: |
+          find desktop-ui/src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' -print
+          test -n "$(find desktop-ui/src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' -print -quit)"
 
       - uses: actions/upload-artifact@v4
         with:
           name: tally-android-debug-apk
-          path: desktop-ui/src-tauri/gen/android/app/build/outputs/apk/debug/*.apk
+          path: desktop-ui/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
