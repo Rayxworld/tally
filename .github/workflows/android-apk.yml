@@ -6,6 +6,7 @@ on:
       - feat/android-mobile-foundation
       - fix/android-blank-launch
       - fix/android-window-config
+      - feat/android-full-organizer
     paths:
       - 'desktop-ui/**'
       - 'src/**'
