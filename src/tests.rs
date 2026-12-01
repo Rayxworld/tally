@@ -103,6 +103,21 @@ fn exists(p: &Path) -> bool {
     p.exists()
 }
 
+// Personal-folder roots are canonicalized before scanning. Windows may return a
+// different drive-letter casing or short/long path spelling for the same location.
+fn same_path(left: &Path, right: &Path) -> bool {
+    let left = fs::canonicalize(left).unwrap_or_else(|_| left.to_path_buf());
+    let right = fs::canonicalize(right).unwrap_or_else(|_| right.to_path_buf());
+    #[cfg(windows)]
+    {
+        left.to_string_lossy().eq_ignore_ascii_case(&right.to_string_lossy())
+    }
+    #[cfg(not(windows))]
+    {
+        left == right
+    }
+}
+
 #[test]
 fn sorts_by_extension_and_leaves_the_rest() {
     let e = Env::new();
@@ -368,23 +383,23 @@ fn personal_scan_finds_nested_files_but_skips_projects_and_protected_folders() {
     .unwrap();
 
     assert!(plan.actions.iter().any(|action| {
-        action.source == downloads.join("phone exports/scan.pdf")
+        same_path(&action.source, &downloads.join("phone exports/scan.pdf"))
             && action.kind == PlannedActionKind::Move
     }));
     assert!(plan.actions.iter().any(|action| {
-        action.source == downloads.join("sample-project")
+        same_path(&action.source, &downloads.join("sample-project"))
             && action.kind == PlannedActionKind::Skip
             && action.reason.contains("project")
     }));
     assert!(plan.actions.iter().any(|action| {
-        action.source == downloads.join("Windows")
+        same_path(&action.source, &downloads.join("Windows"))
             && action.kind == PlannedActionKind::Skip
             && action.reason.contains("protected")
     }));
     assert!(!plan
         .actions
         .iter()
-        .any(|action| action.source == downloads.join("sample-project/src/report.pdf")));
+        .any(|action| same_path(&action.source, &downloads.join("sample-project/src/report.pdf"))));
 }
 
 #[test]
@@ -407,19 +422,19 @@ fn personal_scan_preserves_destination_subfolders_and_never_reenters_duplicates(
     .unwrap();
 
     assert!(plan.actions.iter().any(|action| {
-        action.source == documents.join("Reports/already-filed.pdf")
+        same_path(&action.source, &documents.join("Reports/already-filed.pdf"))
             && action.kind == PlannedActionKind::Skip
             && action.reason.contains("destination folder")
     }));
     assert!(plan.actions.iter().any(|action| {
-        action.source == documents.join("_Duplicates")
+        same_path(&action.source, &documents.join("_Duplicates"))
             && action.kind == PlannedActionKind::Skip
             && action.reason.contains("duplicates folder")
     }));
     assert!(!plan
         .actions
         .iter()
-        .any(|action| action.source == documents.join("_Duplicates/copy.pdf")));
+        .any(|action| same_path(&action.source, &documents.join("_Duplicates/copy.pdf"))));
 }
 
 #[test]
@@ -441,14 +456,14 @@ fn personal_scan_rejects_a_known_folder_redirected_to_a_protected_location() {
     let plan = plan_personal_sweep(&e.cfg, &known, SystemTime::now()).unwrap();
 
     assert!(plan.actions.iter().any(|action| {
-        action.source == protected
+        same_path(&action.source, &protected)
             && action.kind == PlannedActionKind::Skip
             && action.reason.contains("protected system location")
     }));
     assert!(!plan
         .actions
         .iter()
-        .any(|action| action.source == protected.join("system.pdf")));
+        .any(|action| same_path(&action.source, &protected.join("system.pdf"))));
 }
 
 #[test]
@@ -507,7 +522,7 @@ fn personal_group_approval_rejects_a_stale_destination_preview() {
     let approved = plan
         .actions
         .iter()
-        .find(|action| action.source == downloads.join("invoice.pdf"))
+        .find(|action| same_path(&action.source, &downloads.join("invoice.pdf")))
         .map(|action| {
             vec![ApprovedAction {
                 source: action.source.clone(),

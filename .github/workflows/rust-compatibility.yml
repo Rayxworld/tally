@@ -1,0 +1,55 @@
+name: Rust compatibility
+
+on:
+  push:
+    branches: [main, "feat/android-mobile-foundation"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  mobile-core:
+    name: Core library without desktop GUI dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test core and storage contract
+        run: cargo test --no-default-features
+
+  android-compile:
+    name: Tauri Android Rust compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+      - name: Install Android SDK and NDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
+      - uses: Swatinem/rust-cache@v2
+      - name: Check Tauri Android target
+        run: |
+          export NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          export ANDROID_NDK_HOME="$NDK_HOME"
+          cargo check --manifest-path desktop-ui/src-tauri/Cargo.toml --target aarch64-linux-android
+
+  windows-regression:
+    name: Windows desktop regression
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test existing desktop features
+        run: cargo test

@@ -1,0 +1,104 @@
+name: Android debug APK
+
+on:
+  push:
+    branches:
+      - feat/android-mobile-foundation
+      - fix/android-blank-launch
+    paths:
+      - 'desktop-ui/**'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - name: Install Android SDK and NDK
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      - name: Install frontend dependencies
+        working-directory: desktop-ui
+        run: npm ci
+
+      - name: Remediate compatible npm vulnerabilities
+        working-directory: desktop-ui
+        run: |
+          npm audit fix
+          npm audit --audit-level=moderate
+          npm audit --json > npm-audit.json
+          node --input-type=commonjs -e "const a=require('./npm-audit.json'); console.log('FINAL AUDIT:', JSON.stringify(a.metadata?.vulnerabilities ?? {}));"
+
+      - name: Commit patched dependency lockfile
+        run: |
+          if git diff --quiet -- desktop-ui/package-lock.json; then
+            echo "No lockfile changes were required."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add desktop-ui/package-lock.json
+            git commit -m "fix(deps): patch vulnerable frontend packages"
+            git push
+          fi
+
+      - name: Initialize Android project
+        working-directory: desktop-ui
+        env:
+          CI: 'true'
+        run: npx tauri android init --ci --skip-targets-install
+
+      - name: Build debug APK with Tauri
+        working-directory: desktop-ui
+        env:
+          CI: 'true'
+          VITE_TALLY_ANDROID: '1'
+        run: npx tauri android build --debug --apk --target aarch64 --ci
+
+      - name: Verify APK output
+        run: |
+          find desktop-ui/src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' -print
+          test -n "$(find desktop-ui/src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' -print -quit)"
+
+      - name: Upload dependency audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tally-dependency-audit
+          path: desktop-ui/npm-audit.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tally-android-debug-apk
+          path: desktop-ui/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+# Rebuild requested to validate the Android blank-launch fix.

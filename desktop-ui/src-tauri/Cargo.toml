@@ -1,14 +1,12 @@
 [package]
 name = "app"
 version = "1.0.2"
-description = "Tally by Rayxworld desktop app"
+description = "Tally by Rayxworld desktop and mobile app"
 authors = ["Rayxworld"]
 license = "MIT"
 repository = "https://github.com/Rayxworld/tally"
 edition = "2024"
 rust-version = "1.90"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
 name = "app_lib"
@@ -21,8 +19,11 @@ tauri-build = { version = "2.7.4", features = [] }
 serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
-tauri = { version = "2.12.5", features = ["tray-icon"] }
+tauri = "2.12.5"
 tauri-plugin-log = "2"
-tauri-plugin-updater = "2"
 dirs = "5.0"
-tally = { path = "../.." }
+tally = { path = "../..", default-features = false }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+tauri = { version = "2.12.5", features = ["tray-icon"] }
+tauri-plugin-updater = "2"

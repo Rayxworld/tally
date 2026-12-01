@@ -3,6 +3,7 @@
 pub mod config;
 pub mod ledger;
 pub mod productivity;
+pub mod storage;
 pub mod sweep;
 pub mod undo;
 pub mod util;

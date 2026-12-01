@@ -1797,3 +1797,322 @@
    Status bar spacer fix
 ============================================================= */
 .status-spacer { flex: 1; }
+
+
+/* =============================================================
+   Mobile foundation — Android-first layout
+   Keeps desktop information architecture while replacing
+   multi-column desktop panels with touch-friendly single-column
+   layouts on narrow screens.
+============================================================= */
+
+@media (max-width: 760px) {
+  .tally-app {
+    min-height: 100dvh;
+    height: 100dvh;
+    font-size: 14px;
+    padding:
+      env(safe-area-inset-top, 0)
+      env(safe-area-inset-right, 0)
+      env(safe-area-inset-bottom, 0)
+      env(safe-area-inset-left, 0);
+  }
+
+  .titlebar {
+    min-height: 44px;
+    height: 44px;
+    padding: 4px 8px 0;
+  }
+
+  .tab {
+    min-width: 112px;
+    max-width: 160px;
+    height: 36px;
+  }
+
+  .navigation-bar {
+    min-height: 0;
+    height: auto;
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .nav-controls {
+    order: 0;
+    flex: 0 0 auto;
+  }
+
+  .address-bar-wrapper {
+    order: 1;
+    flex: 1 1 100%;
+    min-width: 0;
+    width: 100%;
+    height: 40px;
+  }
+
+  .search-box {
+    order: 2;
+    width: 100%;
+    height: 40px;
+    flex: 1 1 100%;
+  }
+
+  .command-bar {
+    height: auto;
+    min-height: 0;
+    padding: 8px 12px;
+    gap: 8px;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .command-group {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .command-btn {
+    min-height: 40px;
+    height: auto;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .icon-button {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+  }
+
+  .category-chips-bar {
+    min-height: 42px;
+    height: 42px;
+    padding: 0 12px;
+    gap: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .category-chip {
+    height: 32px;
+    padding: 0 12px;
+    flex: 0 0 auto;
+  }
+
+  .workspace {
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .sidebar,
+  .details-sidebar {
+    display: none;
+  }
+
+  .file-area {
+    width: 100%;
+    min-height: 0;
+  }
+
+  .list-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: 36px;
+    padding: 0 12px;
+  }
+
+  .list-header span:nth-child(2),
+  .col-modified {
+    display: none;
+  }
+
+  .list-mode .file-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 54px;
+    height: auto;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .file-name-block {
+    gap: 12px;
+  }
+
+  .file-title {
+    font-size: 14px;
+  }
+
+  .col-size {
+    font-size: 12px;
+  }
+
+  .grid-mode .file-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .grid-mode .file-row {
+    min-height: 116px;
+    height: auto;
+    padding: 12px 8px;
+  }
+
+  .grid-mode .file-title {
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .statusbar {
+    min-height: 32px;
+    height: auto;
+    padding: 6px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 10px;
+  }
+
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 8px 0 0;
+  }
+
+  .modal-container {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 8px);
+    border-radius: 16px 16px 0 0;
+    border-bottom: 0;
+  }
+
+  .modal-header {
+    min-height: 52px;
+    height: auto;
+    padding: 8px 16px;
+  }
+
+  .modal-body {
+    max-height: calc(100dvh - 132px);
+    padding: 16px;
+    overscroll-behavior: contain;
+  }
+
+  .modal-footer {
+    min-height: 60px;
+    height: auto;
+    padding: 10px 16px;
+    flex-wrap: wrap;
+  }
+
+  .sweep-modal,
+  .history-modal,
+  .config-modal,
+  .dupe-modal,
+  .storage-modal,
+  .rename-modal,
+  .small-modal {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .sweep-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rename-row,
+  .rename-row-double {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .rename-row label,
+  .rename-row-double > div label {
+    width: auto;
+    text-align: left;
+  }
+
+  .rename-row-double > div {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .storage-summary-row {
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .context-menu {
+    width: min(260px, calc(100vw - 24px));
+  }
+
+  .context-menu button {
+    min-height: 42px;
+  }
+
+  .toast {
+    bottom: calc(42px + env(safe-area-inset-bottom, 0px));
+    width: max-content;
+    max-width: calc(100vw - 24px);
+  }
+
+  .palette-backdrop {
+    align-items: flex-start;
+    padding: 8px 0 0;
+  }
+
+  .palette-container {
+    width: calc(100vw - 16px);
+    max-width: none;
+  }
+
+  .palette-list {
+    max-height: min(50dvh, 380px);
+  }
+}
+
+@media (max-width: 390px) {
+  .titlebar-actions {
+    gap: 0;
+  }
+
+  .tab {
+    min-width: 96px;
+    padding: 0 8px;
+  }
+
+  .command-btn {
+    padding: 7px 8px;
+    gap: 5px;
+  }
+
+  .grid-mode .file-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .destination-group-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+/* Avoid hover-only affordances on touch devices. */
+@media (hover: none) and (pointer: coarse) {
+  .icon-button,
+  .command-btn,
+  .category-chip,
+  .sidebar-item,
+  .secondary-button,
+  .primary-button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .icon-button,
+  .primary-button,
+  .secondary-button {
+    min-height: 42px;
+  }
+}
